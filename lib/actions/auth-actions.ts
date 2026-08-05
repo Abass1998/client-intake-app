@@ -19,6 +19,20 @@ export type AuthActionResult = {
   error?: string;
 };
 
+/**
+ * Resolves the app origin for verification redirects. Prefers an explicit
+ * `NEXT_PUBLIC_SITE_URL`, falls back to the browser origin when available,
+ * and otherwise defaults to the production Vercel deployment URL.
+ */
+function getSiteOrigin(): string {
+  return (
+    process.env.NEXT_PUBLIC_SITE_URL ??
+    (typeof window !== "undefined"
+      ? window.location.origin
+      : "https://client-intake-app-gilt.vercel.app")
+  );
+}
+
 export async function loginUser(
   _prevState: AuthActionResult,
   formData: FormData
@@ -76,8 +90,7 @@ export async function signupUser(
 
   const supabase = createClient();
 
-  const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  const origin = getSiteOrigin();
 
   let session: Awaited<
     ReturnType<typeof supabase.auth.signUp>
@@ -91,7 +104,7 @@ export async function signupUser(
         data: {
           full_name: parsed.data.fullName,
         },
-        emailRedirectTo: `${siteUrl}/login?verified=true`,
+        emailRedirectTo: `${origin}/login?verified=true`,
       },
     });
 
@@ -130,15 +143,14 @@ export async function resendVerificationEmail(
 
   const supabase = createClient();
 
-  const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  const origin = getSiteOrigin();
 
   try {
     const { error } = await supabase.auth.resend({
       type: "signup",
       email: parsed.data,
       options: {
-        emailRedirectTo: `${siteUrl}/login?verified=true`,
+        emailRedirectTo: `${origin}/login?verified=true`,
       },
     });
 
@@ -158,11 +170,13 @@ export async function resendVerificationEmail(
 export async function signInWithGoogle(): Promise<AuthActionResult> {
   const supabase = createClient();
 
+  const origin = getSiteOrigin();
+
   try {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"}/api/auth/callback`,
+        redirectTo: `${origin}/api/auth/callback`,
       },
     });
 
