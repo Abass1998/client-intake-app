@@ -76,20 +76,30 @@ export async function signupUser(
 
   const supabase = createClient();
 
+  const siteUrl =
+    process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+
+  let session: Awaited<
+    ReturnType<typeof supabase.auth.signUp>
+  >["data"]["session"];
+
   try {
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email: parsed.data.email,
       password: parsed.data.password,
       options: {
         data: {
           full_name: parsed.data.fullName,
         },
+        emailRedirectTo: `${siteUrl}/login?verified=true`,
       },
     });
 
     if (error) {
       return { success: false, error: error.message };
     }
+
+    session = data.session;
   } catch (err) {
     return {
       success: false,
@@ -98,7 +108,51 @@ export async function signupUser(
   }
 
   revalidatePath("/", "layout");
-  redirect("/dashboard");
+
+  // When email confirmation is disabled, Supabase returns a session and the
+  // user is already signed in — send them straight to the dashboard.
+  if (session) {
+    redirect("/dashboard");
+  }
+
+  // Otherwise the user must verify their email before signing in.
+  redirect(`/verify-email?email=${encodeURIComponent(parsed.data.email)}`);
+}
+
+export async function resendVerificationEmail(
+  email: string
+): Promise<AuthActionResult> {
+  const parsed = z.string().email("Please enter a valid email address.").safeParse(email);
+
+  if (!parsed.success) {
+    return { success: false, error: parsed.error.issues[0]?.message };
+  }
+
+  const supabase = createClient();
+
+  const siteUrl =
+    process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+
+  try {
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email: parsed.data,
+      options: {
+        emailRedirectTo: `${siteUrl}/login?verified=true`,
+      },
+    });
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    return { success: true };
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to resend email.",
+    };
+  }
 }
 
 export async function signInWithGoogle(): Promise<AuthActionResult> {

@@ -49,7 +49,8 @@ export async function updateSession(request: NextRequest) {
 
   // If the user is logged in and visits auth pages, redirect to dashboard.
   const isAuthRoute = request.nextUrl.pathname.startsWith("/login") ||
-    request.nextUrl.pathname.startsWith("/signup");
+    request.nextUrl.pathname.startsWith("/signup") ||
+    request.nextUrl.pathname.startsWith("/verify-email");
 
   if (isAuthRoute && user) {
     const url = request.nextUrl.clone();
