@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { LayoutDashboard } from "lucide-react";
 import { VerifyEmailCard } from "./verify-email-form";
 
@@ -55,7 +56,9 @@ export default async function VerifyEmailPage({
           </p>
 
           <div className="mt-8">
-            <VerifyEmailCard email={email} />
+            <Suspense>
+              <VerifyEmailCard email={email} />
+            </Suspense>
           </div>
 
           <p className="mt-8 text-center text-sm text-muted-foreground">

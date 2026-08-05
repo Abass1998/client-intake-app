@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { signupUser, signInWithGoogle, type AuthActionResult } from "@/lib/actions/auth-actions";
 import { AuthForm } from "../login/login-form";
@@ -25,12 +26,14 @@ export default async function SignupPage() {
       switchPrompt="Already have an account?"
       switchLabel="Sign in"
     >
-      <AuthForm
-        initialState={initialState}
-        serverAction={signupUser}
-        googleAction={signInWithGoogle}
-        isSignup
-      />
+      <Suspense>
+        <AuthForm
+          initialState={initialState}
+          serverAction={signupUser}
+          googleAction={signInWithGoogle}
+          isSignup
+        />
+      </Suspense>
     </AuthShell>
   );
 }
